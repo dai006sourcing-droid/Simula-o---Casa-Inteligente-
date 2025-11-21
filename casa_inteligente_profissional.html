@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Painel IoT — Casa Inteligente (Profissional)</title>
+
+<!-- Chart.js CDN (necessário internet; se preferir offline, eu adapto) -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+  :root{
+    --bg:#0f1724;
+    --card:#0b1220;
+    --accent:#00d4ff;
+    --muted:#9aa7b2;
+    --glass: rgba(255,255,255,0.04);
+    --success:#4ade80;
+    --danger:#fb7185;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:Inter,Segoe UI,Roboto,Arial;
+    background: linear-gradient(180deg,#071226 0%, #061424 100%);
+    color:#e6eef6;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+  }
+  header{
+    padding:20px 28px;
+    display:flex;
+    align-items:center;
+    gap:20px;
+  }
+  .brand{
+    display:flex;
+    gap:12px;
+    align-items:center;
+  }
+  .logo{
+    width:56px;height:56px;border-radius:10px;
+    background:linear-gradient(135deg,var(--accent),#7c5cff);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 8px 30px rgba(0,0,0,0.5);
+  }
+  .logo svg {filter: drop-shadow(0 2px rgba(0,0,0,0.25));}
+  h1{font-size:18px;margin:0}
+  p.lead{margin:0;color:var(--muted);font-size:13px}
+
+  main{display:grid;grid-template-columns: 420px 1fr; gap:24px;padding:20px 28px;}
+  /* Left column: controls */
+  .panel{
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    padding:18px;border-radius:12px;box-shadow:0 6px 30px rgba(2,6,23,0.6);
+    border:1px solid rgba(255,255,255,0.03);
+  }
+  .cards{display:grid;gap:12px}
+  .device{
+    display:flex;gap:12px;align-items:center;padding:12px;border-radius:10px;
+    background:var(--card);border:1px solid rgba(255,255,255,0.02);
+  }
+  .device .icon{
+    width:56px;height:56px;border-radius:8px;background:var(--glass);display:flex;align-items:center;justify-content:center;
+  }
+  .device h3{margin:0;font-size:15px}
+  .status{margin-left:auto;text-align:right}
+  .status .val{display:block;font-weight:600}
+  .btn{
+    display:inline-block;padding:8px 12px;border-radius:8px;background:var(--accent);color:#062033;text-decoration:none;font-weight:700;
+    border:none;cursor:pointer;
+  }
+  .btn.ghost{background:transparent;color:var(--accent);border:1px solid rgba(255,255,255,0.04)}
+  .small{font-size:13px;padding:6px 10px}
+  .muted{color:var(--muted);font-size:13px}
+
+  /* Right column: telemetry + chart */
+  .telemetry{
+    display:grid;grid-template-rows:auto 260px 1fr;gap:12px;
+  }
+  .sensors{
+    display:flex;gap:12px;
+  }
+  .sensor{
+    flex:1;padding:12px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);
+    border:1px solid rgba(255,255,255,0.02);
+  }
+  .sensor h4{margin:0 0 6px 0;font-size:13px}
+  .big{font-size:28px;font-weight:700}
+
+  /* chart container */
+  .chart-card{padding:12px;border-radius:10px;background:var(--card);height:260px;border:1px solid rgba(255,255,255,0.03);}
+
+  footer{padding:18px 28px;color:var(--muted);font-size:13px}
+
+  /* automation badge */
+  .badge{display:inline-block;padding:6px 10px;border-radius:999px;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.02);font-size:13px}
+  .on {color:var(--success)}
+  .off {color:var(--danger)}
+  .log{background:rgba(255,255,255,0.02);padding:10px;border-radius:10px;height:130px;overflow:auto;font-size:13px}
+  .row{display:flex;gap:12px;align-items:center}
+  .spacer{height:12px}
+  /* responsive */
+  @media(max-width:900px){
+    main{grid-template-columns: 1fr; padding:12px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo" aria-hidden>
+      <!-- simple house/IoT icon -->
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M3 10.5L12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-5H9v5H4a1 1 0 0 1-1-1V10.5z" fill="#051022"/>
+        <path d="M9 19h6v-6H9v6z" fill="#00d4ff" opacity="0.85"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Painel IoT — Casa Inteligente</h1>
+      <p class="lead">Simulação profissional com sensores, automação e histórico.</p>
+    </div>
+  </div>
+  <div style="margin-left:auto;text-align:right">
+    <div class="badge">Aluno: <strong>Daiane Cardoso Silva</strong></div>
+    <div class="muted">Projeto: IoT — Simulação</div>
+  </div>
+</header>
+
+<main>
+  <!-- left column: controls -->
+  <section class="panel">
+    <h2 style="margin:0 0 12px 0">Controles & Dispositivos</h2>
+
+    <div class="cards">
+      <!-- Lâmpada -->
+      <div class="device" id="card-lamp">
+        <div class="icon" aria-hidden>
+          <!-- bulb SVG -->
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M9 18h6" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><path d="M12 2a6 6 0 0 0-4 10c0 2 1 3 1 3h6s1-1 1-3a6 6 0 0 0-4-10z" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div>
+          <h3>Lâmpada</h3>
+          <div class="muted">Controle de iluminação</div>
+        </div>
+        <div class="status" style="text-align:right">
+          <span class="val" id="lamp-state">Desligada</span>
+          <div style="margin-top:8px">
+            <button class="btn small" onclick="toggleDevice('lamp')">Alternar</button>
+            <button class="btn ghost small" onclick="setOverride('lamp')">Override</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ventilador -->
+      <div class="device" id="card-fan">
+        <div class="icon">
+          <!-- fan SVG -->
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M12 12v8" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/><circle cx="12" cy="8" r="4" stroke="#fff" stroke-width="1.2" /></svg>
+        </div>
+        <div>
+          <h3>Ventilador</h3>
+          <div class="muted">Resfriamento automático</div>
+        </div>
+        <div class="status">
+          <span class="val" id="fan-state">Desligado</span>
+          <div style="margin-top:8px">
+            <button class="btn small" onclick="toggleDevice('fan')">Alternar</button>
+            <button class="btn ghost small" onclick="setOverride('fan')">Override</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Porta -->
+      <div class="device" id="card-door">
+        <div class="icon">
+          <!-- door SVG -->
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M7 3h10v18H7z" stroke="#fff" stroke-width="1.2"/></svg>
+        </div>
+        <div>
+          <h3>Porta</h3>
+          <div class="muted">Acesso principal</div>
+        </div>
+        <div class="status">
+          <span class="val" id="door-state">Fechada</span>
+          <div style="margin-top:8px">
+            <button class="btn small" onclick="toggleDevice('door')">Alternar</button>
+            <button class="btn ghost small" onclick="setOverride('door')">Override</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <div>
+        <div class="muted">Automação</div>
+        <div style="font-weight:700">Se temperatura &gt; 28°C → Ventilador liga automaticamente</div>
+      </div>
+      <div>
+        <div class="muted">Automação:</div>
+        <div id="auto-badge" class="badge on">ATIVA</div>
+      </div>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div>
+      <div class="muted">Logs</div>
+      <div class="log" id="log"></div>
+    </div>
+
+    <div style="margin-top:10px" class="muted">Nota: "Override" permite controle manual mesmo com automação. Clique novamente para liberar.</div>
+
+  </section>
+
+  <!-- right column: telemetry and chart -->
+  <section class="telemetry">
+    <div class="sensors">
+      <div class="sensor">
+        <h4>Temperatura</h4>
+        <div class="big" id="temp-val">-- °C</div>
+        <div class="muted">Última atualização: <span id="temp-time">--:--:--</span></div>
+      </div>
+
+      <div class="sensor">
+        <h4>Umidade</h4>
+        <div class="big" id="hum-val">-- %</div>
+        <div class="muted">Sensor virtual</div>
+      </div>
+
+      <div class="sensor">
+        <h4>Luz ambiente</h4>
+        <div class="big" id="lux-val">-- lx</div>
+        <div class="muted">Simulação de luminância</div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <canvas id="tempChart" style="width:100%;height:100%"></canvas>
+    </div>
+
+    <div style="display:flex;gap:12px">
+      <div style="flex:1" class="panel">
+        <div class="muted">Contadores</div>
+        <div style="margin-top:8px">
+          <div>Lâmpada: <strong id="count-lamp">0</strong> vezes</div>
+          <div>Ventilador: <strong id="count-fan">0</strong> vezes</div>
+          <div>Porta: <strong id="count-door">0</strong> vezes</div>
+        </div>
+      </div>
+      <div style="width:220px" class="panel">
+        <div class="muted">Painel de apresentação</div>
+        <div style="margin-top:8px">
+          <button class="btn small" onclick="resetHistory()">Resetar histórico</button>
+          <button class="btn ghost small" onclick="toggleAutomation()">Ativar/Desativar Auto</button>
+        </div>
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<footer>
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <div>Feito para demonstração de IoT — Simulação de sensores e automações. Explique os princípios: sensores → tomada de decisão → atuadores.</div>
+    <div class="muted">Dica: destaque a automação térmica durante a apresentação.</div>
+  </div>
+</footer>
+
+<script>
+/* ======= Simulação de sensores e lógica ======= */
+
+/* Estado dos dispositivos */
+const state = {
+  lamp: false,
+  fan: false,
+  door: false,
+  override: {lamp:false, fan:false, door:false},
+  counters: {lamp:0, fan:0, door:0},
+  automationEnabled: true
+};
+
+/* Histórico de temperatura (últimos 60 pontos) */
+let tempHistory = [];
+let labels = [];
+
+/* Função utilitária de tempo */
+function nowTime() {
+  const d = new Date();
+  return d.toLocaleTimeString();
+}
+
+/* Logging */
+function log(msg) {
+  const el = document.getElementById('log');
+  const time = nowTime();
+  el.innerHTML = `<div>[${time}] ${msg}</div>` + el.innerHTML;
+}
+
+/* Atualiza UI dos dispositivos */
+function updateDeviceUI(){
+  document.getElementById('lamp-state').innerText = state.lamp ? 'Ligada' : 'Desligada';
+  document.getElementById('lamp-state').className = state.lamp ? 'on' : 'off';
+
+  document.getElementById('fan-state').innerText = state.fan ? 'Ligado' : 'Desligado';
+  document.getElementById('fan-state').className = state.fan ? 'on' : 'off';
+
+  document.getElementById('door-state').innerText = state.door ? 'Aberta' : 'Fechada';
+  document.getElementById('door-state').className = state.door ? 'on' : 'off';
+
+  document.getElementById('count-lamp').innerText = state.counters.lamp;
+  document.getElementById('count-fan').innerText = state.counters.fan;
+  document.getElementById('count-door').innerText = state.counters.door;
+
+  document.getElementById('auto-badge').innerText = state.automationEnabled ? 'ATIVA' : 'DESATIVADA';
+  document.getElementById('auto-badge').className = 'badge ' + (state.automationEnabled ? 'on' : 'off');
+}
+
+/* Alternar dispositivo (respeita override) */
+function toggleDevice(device){
+  // if override is locked and it's controlled by automation, allow toggle but mark override true
+  state[device] = !state[device];
+  state.counters[device]++;
+  state.override[device] = true; // manual action engages override
+  log(`${device.toUpperCase()} alternado manualmente → ${state[device] ? 'ON' : 'OFF'}`);
+  updateDeviceUI();
+}
+
+/* Habilita/desabilita override manual (clicar para alternar override lock) */
+function setOverride(device){
+  state.override[device] = !state.override[device];
+  log(`${device.toUpperCase()} override ${state.override[device] ? 'ATIVADO' : 'DESATIVADO'}`);
+  updateDeviceUI();
+}
+
+/* Automação: se temp > 28 => liga o ventilador (se não houver override) */
+function automationLogic(temp){
+  if(!state.automationEnabled) return;
+  if(temp > 28){
+    if(!state.override.fan && !state.fan){
+      state.fan = true;
+      state.counters.fan++;
+      log('Automação: Temperatura alta → Ventilador LIGADO');
+    }
+  } else {
+    // se temperatura normal e não houver override, desligar
+    if(!state.override.fan && state.fan){
+      state.fan = false;
+      log('Automação: Temperatura normal → Ventilador DESLIGADO');
+    }
+  }
+  updateDeviceUI();
+}
+
+/* ===== Simulação de sensores ===== */
+let temp = 25.0;
+let hum = 45;
+let lux = 300;
+
+/* Random walk para temperatura */
+function simulateSensors(){
+  // temperatura: pequena variação + eventos aleatórios
+  const drift = (Math.random()-0.5)*0.4;
+  temp = Math.max(15, Math.min(40, temp + drift + (Math.random()<0.02 ? (Math.random()*4-2):0)));
+  hum = Math.max(15, Math.min(95, hum + (Math.random()-0.5)*1.2));
+  lux = Math.max(0, Math.min(2000, lux + (Math.random()-0.5)*30));
+
+  // push history
+  const t = parseFloat(temp.toFixed(2));
+  tempHistory.push(t);
+  labels.push(nowTime());
+  if(tempHistory.length>60){ tempHistory.shift(); labels.shift(); }
+
+  // update UI
+  document.getElementById('temp-val').innerText = t + ' °C';
+  document.getElementById('temp-time').innerText = nowTime();
+  document.getElementById('hum-val').innerText = Math.round(hum) + ' %';
+  document.getElementById('lux-val').innerText = Math.round(lux) + ' lx';
+
+  automationLogic(t); // aplica regras de automação
+
+  // atualiza gráfico
+  updateChart();
+}
+
+/* ===== Chart.js setup ===== */
+const ctx = document.getElementById('tempChart').getContext('2d');
+const tempChart = new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: labels,
+    datasets: [{
+      label: 'Temperatura (°C)',
+      data: tempHistory,
+      tension: 0.35,
+      borderWidth: 2,
+      pointRadius: 0,
+      borderColor: 'rgba(0,212,255,0.9)',
+      backgroundColor: 'linear-gradient(180deg, rgba(0,212,255,0.12), transparent)'
+    }]
+  },
+  options: {
+    maintainAspectRatio:false,
+    scales: {
+      x: { display:true, grid:{display:false}, ticks:{color:'#9fb7c4'} },
+      y: { display:true, grid:{color:'rgba(255,255,255,0.03)'}, ticks:{color:'#9fb7c4'} }
+    },
+    plugins:{legend:{display:false}}
+  }
+});
+function updateChart(){
+  tempChart.data.labels = labels;
+  tempChart.data.datasets[0].data = tempHistory;
+  tempChart.update('none');
+}
+
+/* ===== Control functions ===== */
+function resetHistory(){
+  tempHistory = [];
+  labels = [];
+  log('Histórico de temperatura resetado');
+  updateChart();
+}
+function toggleAutomation(){
+  state.automationEnabled = !state.automationEnabled;
+  log(`Automação ${state.automationEnabled ? 'ATIVADA' : 'DESATIVADA'}`);
+  updateDeviceUI();
+}
+
+/* Inicializa com alguns pontos para o gráfico */
+for(let i=0;i<12;i++){ simulateSensors(); }
+
+/* Simula a cada 2 segundos */
+setInterval(simulateSensors, 2000);
+
+/* Atualiza a UI inicial */
+updateDeviceUI();
+
+/* Ajuda: tecla R reseta histórico, A toggle automação, L toggle lamp */
+document.addEventListener('keydown', (e)=>{
+  if(e.key==='r' || e.key==='R'){ resetHistory(); }
+  if(e.key==='a' || e.key==='A'){ toggleAutomation(); }
+  if(e.key==='l' || e.key==='L'){ toggleDevice('lamp'); }
+});
+</script>
+
+</body>
+</html>
